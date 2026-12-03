@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inventori IFK</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f4f6f8;--sf:#fff;--tx:#1c2430;--mu:#667085;--bd:#d9dee5;--ac:#0f766e;--on:#fff;--ac2:#e6f4f2;--wr:#b42318;--wb:#fdecea;--am:#b54708;--ab:#fff4e0;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171d;--sf:#1b222b;--tx:#e8ecf1;--mu:#98a2b3;--bd:#323b47;--ac:#2dd4bf;--on:#06201c;--ac2:#14302d;--wr:#f97066;--wb:#3a1d1a;--am:#fdb022;--ab:#3a2a0d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12171d;--sf:#1b222b;--tx:#e8ecf1;--mu:#98a2b3;--bd:#323b47;--ac:#2dd4bf;--on:#06201c;--ac2:#14302d;--wr:#f97066;--wb:#3a1d1a;--am:#fdb022;--ab:#3a2a0d;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--sf);border-bottom:1px solid var(--bd);padding:10px 16px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+header b{font-size:16px}header small{color:var(--mu);margin-left:8px}
+#nav{display:flex;gap:4px;overflow-x:auto;margin-top:8px}
+#nav button{border:0;background:none;color:var(--mu);padding:7px 12px;border-radius:8px;cursor:pointer;font:inherit;white-space:nowrap}
+#nav button.on{background:var(--ac2);color:var(--ac);font-weight:600}
+main{max-width:1200px;margin:0 auto;padding:16px}
+h2{margin:0 0 12px;font-size:18px}h4{margin:18px 0 8px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px}
+.kpi{font-size:22px;font-weight:700}.mu{color:var(--mu)}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{padding:7px 9px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--mu);font-weight:600;white-space:nowrap}.r{text-align:right}.c{text-align:center}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;width:100%;min-width:90px}
+label{display:block;font-size:12px;color:var(--mu);margin-bottom:3px}
+button.b{background:var(--ac);color:var(--on);border:0;border-radius:8px;padding:7px 14px;cursor:pointer;font:inherit;font-weight:600}
+button.s{background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}
+button.d{background:var(--wb);color:var(--wr);border:0;border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:12px}.bar>div{flex:1;min-width:140px}.bar .f0{flex:0 0 auto;min-width:0}
+.tag{padding:2px 8px;border-radius:99px;font-size:12px;background:var(--ab);color:var(--am)}.tag.x{background:var(--wb);color:var(--wr)}
+.note{background:var(--ab);color:var(--am);padding:10px 14px;border-radius:10px;margin-bottom:14px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:9px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;z-index:9}#toast.show{opacity:1}
+.paper{background:#fff;color:#000;padding:24px;font-family:"Arial Narrow",Arial,sans-serif;font-size:13px;border:1px solid var(--bd);overflow-x:auto}
+.paper h3{margin:0;text-align:center;font-size:17px}
+.paper table{margin:12px 0}.paper th,.paper td{border:1px solid #000;color:#000;padding:4px 6px;font-size:12px}.paper th{text-align:center}
+.paper .sg td{border:0;text-align:center;padding:2px}
+.paper.mut{font-size:10px}.paper.mut th,.paper.mut td{font-size:10px;padding:2px 4px}
+.paper.sbbk{font-size:11px}.paper.sbbk h3{font-size:15px}.paper.sbbk th,.paper.sbbk td{font-size:10.5px;padding:3px 4px;word-break:break-word}
+@media print{.paper{overflow:visible}}
+@media print{@page{size:A4 landscape;margin:10mm}.noprint{display:none!important}body{background:#fff}main{padding:0;max-width:none}.paper{border:0;padding:0}header{display:none}}
+</style></head><body>
+<header class="noprint"><b>Inventori IFK</b><small>Penerimaan · Distribusi · Stok · Opname</small><small id="st"></small><div id="nav"></div></header>
+<main id="v"></main><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=n=>(+n||0).toLocaleString('id-ID',{maximumFractionDigits:2});
+const BL=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const RM=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+const tgl=i=>{if(!i)return'';const[y,m,d]=i.split('-');return`${+d} ${BL[m-1]} ${y}`};
+const tglS=i=>i?i.split('-').reverse().join('/'):'';
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const prev=d=>{const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()-1);return t.toISOString().slice(0,10)};
+const daysTo=e=>Math.round((new Date(e)-new Date(today()))/864e5);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const K='ifk_inv_v1';let S;
+function seed(){const it=uid();return{demo:1,cfg:{inst:'DINAS KESEHATAN KOTA CIMAHI',kota:'Cimahi',kat:'REAGEN BMHP',pen:'Lisna Iswantika, S.Farm.',nip:'198904102009022001',ats:'',atsNip:''},
+items:[{id:it,kode:'BMHP-001',nama:'SPCARE Latex Examination Gloves Powder Free (SIZE M)',sat:'PCS',jenis:'BAHAN LAINNYA'}],tujuan:['PKM CIBEBER'],
+rcv:[{id:uid(),no:'CONTOH-001',tgl:'2026-09-01',asal:'Kemenkes',lines:[{item:it,batch:'0138-08-26',exp:'2031-08-31',qty:5000,harga:604.95,dana:'Kemenkes 2026'}]}],
+dist:[{id:uid(),no:'804/SBBK/IFK/REAGEN BMHP/IX/2026',tgl:'2026-09-25',tujuan:'PKM CIBEBER',lines:[{item:it,batch:'0138-08-26',qty:1800,ket:'CKG'}]}],opn:[]}}
+const DEFCFG={inst:'DINAS KESEHATAN KOTA CIMAHI',kota:'Cimahi',kat:'REAGEN BMHP',pen:'Lisna Iswantika, S.Farm.',nip:'198904102009022001',ats:'',atsNip:''};
+const COLS=['items','rcv','dist','opn'];let DB=null,READY=false;const HID=uid(),ld={},sleep=ms=>new Promise(r=>setTimeout(r,ms));
+S={cfg:{...DEFCFG},items:[],rcv:[],dist:[],opn:[],tujuan:[]};
+function localLoad(){try{const o=JSON.parse(localStorage.getItem(K));if(o&&o.items)return o}catch(e){}return null}
+function localSave(){if(!DB)try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+const denied=e=>toast(e&&e.code==='invalid_argument'?'Anda tidak punya izin mengubah data. Minta akses Contributor atau Editor kepada pemilik.':'Gagal menyimpan ('+((e&&e.code)||'?')+')');
+async function put(k,o){if(!DB){localSave();return true}try{await DB.doc(k+'/'+o.id).set(o);return true}catch(e){denied(e);return false}}
+async function rm(k,id){if(!DB){localSave();return true}try{await DB.doc(k+'/'+id).delete();return true}catch(e){denied(e);return false}}
+async function save(){if(!DB){localSave();return}try{await DB.doc('cfg/main').set({cfg:S.cfg,tujuan:S.tujuan})}catch(e){denied(e)}}
+const srt=()=>{S.rcv.sort((a,b)=>a.tgl<b.tgl?-1:a.tgl>b.tgl?1:a.id<b.id?-1:1)};
+const clone=o=>JSON.parse(JSON.stringify(o));
+async function fresh(){for(const k of COLS){const s=await DB.collection(k).get();S[k]=s.docs.map(d=>clone(d.data()))}srt()}
+function refresh(){clearTimeout(refresh.t);refresh.t=setTimeout(()=>{
+if(D&&D.t==='dist'&&!D.manual&&D.tgl){D.seq=nextSeq(D.tgl.slice(0,4));const e=$('#sbn'),q=$('[data-h=seq]');if(e)e.textContent=sbbkNo(D);if(q)q.value=D.seq}
+const a=document.activeElement;if(D||(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))return;render()},80)}
+function stat(t){const e=$('#st');if(e)e.textContent=t}
+async function importAll(o){toast('Mengimpor data…');S.cfg={...DEFCFG,...(o.cfg||{})};S.tujuan=o.tujuan||[];
+for(const k of COLS){const A=(o[k]||[]).map(x=>({...x,id:x.id||uid()}));if(!DB)S[k]=A;else for(let i=0;i<A.length;i+=10)await Promise.all(A.slice(i,i+10).map(x=>put(k,x)))}
+if(!DB)S.demo=o.demo;await save();render();toast('Data diimpor')}
+function setExp(i,b,v){const ch=[];S.rcv.forEach(r=>{let c=0;r.lines.forEach(l=>{if(l.item===i&&l.batch===b&&(l.exp||'')!==v){l.exp=v;c=1}});if(c)ch.push(r)});ch.forEach(r=>put('rcv',r));render();toast(v?'ED diperbarui':'ED dikosongkan')}
+async function init(){render();
+try{DB=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){DB=null}
+if(!DB){S=localLoad()||seed();S.opn??=[];S.cfg={...DEFCFG,...S.cfg};READY=true;stat('Mode lokal (data hanya di peramban ini)');render();return}
+stat('Menghubungkan…');const tm=setTimeout(()=>{if(!READY)stat('Data bersama belum dapat dijangkau…')},10000);
+const chk=()=>{if(COLS.every(k=>ld[k])&&ld.cfg&&!READY){READY=true;clearTimeout(tm);stat('Tersinkron · data bersama')}refresh()};
+COLS.forEach(k=>DB.collection(k).onSnapshot(s=>{S[k]=s.docs.map(d=>clone(d.data()));if(k==='rcv')srt();ld[k]=1;chk()},e=>stat('Sinkronisasi gagal: '+e.code)));
+DB.doc('cfg/main').onSnapshot(s=>{const x=s.exists?s.data():{};S.cfg={...DEFCFG,...clone(x.cfg||{})};S.tujuan=clone(x.tujuan||[]);ld.cfg=1;chk()},e=>stat('Sinkronisasi gagal: '+e.code))}
+function toast(t){const e=$('#toast');e.textContent=t;e.className='show';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',3200)}
+const IT=id=>S.items.find(x=>x.id===id)||{nama:'(barang dihapus)',sat:'',kode:''};
+const JENIS=['BAHAN KANTOR LAINNYA','BAHAN KIMIA','BAHAN LAINNYA','OBAT-OBATAN'];const jn=id=>IT(id).jenis||'BAHAN LAINNYA';
+function bm(i,b){for(const r of S.rcv)for(const l of r.lines)if(l.item===i&&l.batch===b)return l;return{}}
+function flow(a,b){const m={},ok=d=>(!a||d>=a)&&(!b||d<=b);
+S.rcv.forEach(r=>r.lines.forEach(l=>{const x=m[l.item+'|'+l.batch]??={item:l.item,batch:l.batch,exp:l.exp,harga:+l.harga,dana:l.dana,in:0,out:0,adj:0};if(ok(r.tgl))x.in+=+l.qty}));
+S.dist.forEach(r=>ok(r.tgl)&&r.lines.forEach(l=>{const x=m[l.item+'|'+l.batch];if(x)x.out+=+l.qty}));
+S.opn.forEach(r=>ok(r.tgl)&&r.lines.forEach(l=>{const x=m[l.item+'|'+l.batch];if(x)x.adj+=+l.adj}));
+return Object.values(m).map(x=>({...x,qty:x.in-x.out+x.adj}))}
+const stock=u=>flow(null,u||null);
+const negative=()=>flow(null,null).some(x=>x.qty<0);
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+const money=(q,h)=>Math.round(q*h*100)/100;
+const TABS=[['dash','Ringkasan'],['stok','Stok'],['ks','Kartu Stok'],['rcv','Penerimaan'],['dist','Distribusi'],['opn','Stok Opname'],['lap','Laporan'],['mst','Master & Data']];
+let V='dash',D=null,P=null,Q='',CF='',R={t:'rcv',from:today().slice(0,8)+'01',to:today(),ym:today().slice(0,7),tj:'',yr:today().slice(0,4),fk:''};
+function sync(){if(!D)return;document.querySelectorAll('[data-h]').forEach(e=>D[e.dataset.h]=e.value);
+document.querySelectorAll('[data-l]').forEach(e=>{const[i,f]=e.dataset.l.split(':');D.lines[i][f]=e.type==='number'?(e.value===''?'':+e.value):e.value})}
+function go(v){V=v;D=null;P=null;CF='';render()}
+function render(){$('#nav').innerHTML=TABS.map(([k,t])=>`<button class="${V===k?'on':''}" onclick="go('${k}')">${t}</button>`).join('');
+if(!READY){$('#v').innerHTML='<div class="note">Memuat data…</div>';return}
+if(P&&!S.dist.some(x=>x.id===P))P=null;
+$('#v').innerHTML=P?sbbkView():VIEWS[V]();if(V==='stok'&&!P)stokTbl()}
+const T=(h,rows,cls=[])=>`<div class="sc"><table><tr>${h.map((x,i)=>`<th class="${cls[i]||''}">${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map((x,i)=>`<td class="${cls[i]||''}">${x}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${h.length}" class="mu c">Belum ada data</td></tr>`}</table></div>`;
+const inp=(h,t='text',x='')=>`<input data-h="${h}" type="${t}" value="${esc(D[h]??'')}" ${x}>`;
+const li=(i,f,t='text',x='')=>`<input data-l="${i}:${f}" type="${t}" ${t==='number'?'step="any" min="0"':''} value="${esc(D.lines[i][f]??'')}" ${x}>`;
+const opts=(a,v)=>a.map(([k,t])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(t)}</option>`).join('');
+const delB=(k,id)=>`<button class="d" onclick="del('${k}','${id}')">${CF===k+id?'Yakin hapus?':'Hapus'}</button>`;
+function del(k,id){if(CF!==k+id){CF=k+id;render();return}CF='';
+const A=S[k],i=A.findIndex(x=>x.id===id),o=A[i];A.splice(i,1);
+if((k==='rcv'||k==='opn')&&negative()){A.splice(i,0,o);render();return toast('Tidak bisa dihapus: stok akan menjadi negatif')}
+if(k==='items'&&(S.rcv.some(r=>r.lines.some(l=>l.item===id))||S.dist.some(r=>r.lines.some(l=>l.item===id)))){A.splice(i,0,o);render();return toast('Barang sudah dipakai di transaksi')}
+rm(k,id);render();toast('Terhapus')}
+const VIEWS={};
+VIEWS.dash=()=>{const st=stock().filter(x=>x.qty>0),ym=today().slice(0,7),soon=st.filter(x=>x.exp&&daysTo(x.exp)<=180).sort((a,b)=>a.exp<b.exp?-1:1);
+return`${S.demo?`<div class="note">Data contoh dari berkas SBBK No. 804 (PKM Cibeber). Jumlah penerimaan awal 5.000 pcs hanyalah isian contoh. Kosongkan lewat menu <b>Master & Data</b> sebelum dipakai sungguhan.</div>`:''}
+<div class="grid"><div class="card"><div class="mu">Jenis barang</div><div class="kpi">${S.items.length}</div></div>
+<div class="card"><div class="mu">Nilai persediaan (Rp)</div><div class="kpi">${N(sum(st,x=>x.qty*x.harga))}</div></div>
+<div class="card"><div class="mu">Penerimaan bulan ini</div><div class="kpi">${S.rcv.filter(r=>r.tgl.startsWith(ym)&&!r.awal).length}</div></div>
+<div class="card"><div class="mu">SBBK bulan ini</div><div class="kpi">${S.dist.filter(r=>r.tgl.startsWith(ym)).length}</div></div></div>
+<div class="card"><h2>Batch kedaluwarsa ≤ 180 hari</h2>${T(['Barang','Batch','ED','Sisa hari','Stok'],soon.map(x=>[esc(IT(x.item).nama),esc(x.batch),tglS(x.exp),`<span class="tag ${daysTo(x.exp)<0?'x':''}">${daysTo(x.exp)<0?'Kedaluwarsa':daysTo(x.exp)}</span>`,N(x.qty)+' '+esc(IT(x.item).sat)]))}</div>`};
+VIEWS.stok=()=>`<h2>Stok barang</h2><div class="bar"><div><input placeholder="Cari nama barang / batch…" value="${esc(Q)}" oninput="Q=this.value;stokTbl()"></div></div><div class="card" id="stk"></div>`;
+function stokTbl(){const q=Q.toLowerCase(),r=stock().filter(x=>x.qty!==0&&(IT(x.item).nama+' '+x.batch).toLowerCase().includes(q)).sort((a,b)=>IT(a.item).nama.localeCompare(IT(b.item).nama)||(a.exp<b.exp?-1:1));
+$('#stk').innerHTML=T(['Kode','Nama barang','Batch','ED','Stok','Sat.','Harga (Rp)','Nilai (Rp)','Sumber dana'],r.map(x=>[esc(IT(x.item).kode),esc(IT(x.item).nama),esc(x.batch),`<input type="date" value="${esc(x.exp||'')}" style="min-width:130px" onchange='setExp(${esc(JSON.stringify(x.item))},${esc(JSON.stringify(x.batch))},this.value)'> ${x.exp&&daysTo(x.exp)<=180?`<span class="tag ${daysTo(x.exp)<0?'x':''}">ED</span>`:''}`,N(x.qty),esc(IT(x.item).sat),N(x.harga),N(x.qty*x.harga),esc(x.dana)]),['','','','','r','','r','r',''])+`<p class="mu">Total nilai: <b>Rp ${N(sum(r,x=>x.qty*x.harga))}</b></p>`}
+const newR=()=>({item:S.items[0]?.id||'',batch:'',exp:'',qty:'',harga:'',dana:''});
+VIEWS.rcv=()=>{if(D)return rcvForm();
+return`<h2>Penerimaan barang</h2><div class="bar"><button class="b f0" onclick="D={t:'rcv',no:'',tgl:today(),asal:'',lines:[newR()]};render()">+ Penerimaan baru</button></div><div class="card">${T(['Tanggal','No. dokumen','Asal / supplier','Item','Nilai (Rp)',''],[...S.rcv].filter(r=>!r.awal).sort((a,b)=>a.tgl<b.tgl?1:-1).map(r=>[tglS(r.tgl),esc(r.no),esc(r.asal),r.lines.length,N(sum(r.lines,l=>money(l.qty,l.harga))),delB('rcv',r.id)]),['','','','r','r','r'])}</div>`};
+function rcvForm(){if(!S.items.length)return'<div class="note">Tambahkan barang di menu Master & Data terlebih dulu.</div>';
+return`<h2>${D.awal?'Input stok awal':'Penerimaan baru'}</h2><div class="card"><div class="bar"><div><label>${D.awal?'Tanggal saldo stok awal':'Tanggal terima'}</label>${inp('tgl','date')}</div>${D.awal?'':`<div><label>No. BAST / dokumen</label>${inp('no')}</div><div><label>Asal / supplier</label>${inp('asal')}</div>`}</div>
+<datalist id="dn"><option>Kemenkes 2026<option>DAK<option>APBD<option>JKN<option>Hibah</datalist>
+<div class="sc"><table><tr><th>Barang</th><th>No batch</th><th>ED (boleh kosong)</th><th>Volume</th><th>Harga satuan (Rp)</th><th>Sumber dana</th><th></th></tr>
+${D.lines.map((l,i)=>`<tr><td><select data-l="${i}:item">${opts(S.items.map(x=>[x.id,x.nama+' ('+x.sat+')']),l.item)}</select></td><td>${li(i,'batch')}</td><td>${li(i,'exp','date')}</td><td>${li(i,'qty','number')}</td><td>${li(i,'harga','number')}</td><td>${li(i,'dana','text','list="dn"')}</td><td><button class="d" onclick="sync();D.lines.splice(${i},1);render()">×</button></td></tr>`).join('')}</table></div>
+<div class="bar" style="margin-top:10px"><button class="s f0" onclick="sync();D.lines.push(newR());render()">+ Baris</button><button class="b f0" onclick="saveRcv()">Simpan</button><button class="s f0" onclick="D=null;render()">Batal</button></div></div>`}
+async function saveRcv(){sync();const d=D;if(!d.tgl)return toast('Isi tanggal');
+if(!d.lines.length||d.lines.some(l=>!l.item||!l.batch.trim()||!(+l.qty>0)||l.harga===''||!l.dana.trim()))return toast('Lengkapi semua kolom tiap baris');
+const nr={id:uid(),awal:d.awal?1:0,no:d.no,tgl:d.tgl,asal:d.asal,lines:d.lines.map(l=>({...l,batch:l.batch.trim(),qty:+l.qty,harga:+l.harga,dana:l.dana.trim()}))};
+const docs=nr.awal?nr.lines.map(l=>({...nr,id:uid(),lines:[l]})):[nr];docs.forEach(x=>S.rcv.push(x));srt();for(const x of docs){if(!await put('rcv',x)){S.rcv=S.rcv.filter(y=>!docs.some(z=>z.id===y.id));return}}D=null;render();toast(nr.awal?'Stok awal tersimpan':'Penerimaan tersimpan')}
+const nextSeq=y=>Math.max(0,...S.dist.filter(r=>r.tgl.startsWith(y)).map(r=>parseInt(r.no)||0))+1;
+const sbbkNo=d=>{const[y,m]=(d.tgl||'0000-01').split('-');return`${d.seq}/SBBK/IFK/${d.kat}/${RM[(+m||1)-1]}/${y}`};
+VIEWS.dist=()=>{if(D)return distForm();
+const val=r=>sum(r.lines,l=>money(l.qty,bm(l.item,l.batch).harga||0));
+return`<h2>Distribusi barang (SBBK)</h2><div class="bar"><button class="b f0" onclick="D={t:'dist',tgl:today(),tujuan:'',kat:S.cfg.kat,seq:nextSeq(today().slice(0,4)),lines:[{bk:'',qty:'',ket:''}]};render()">+ SBBK baru</button></div><div class="card">${T(['Tanggal','No. SBBK','Tujuan','Item','Nilai (Rp)',''],[...S.dist].sort((a,b)=>a.tgl<b.tgl?1:-1).map(r=>[tglS(r.tgl),esc(r.no),esc(r.tujuan),r.lines.length,N(val(r)),`<button class="s" onclick="P='${r.id}';render()">Lihat / cetak</button> <button class="s" onclick="editDist('${r.id}')">Ubah</button> ${delB('dist',r.id)}`]),['','','','r','r','r'])}</div>`};
+function distForm(){const st=(D.edit?stockEx(D.tgl,D.edit):stock(D.tgl)).filter(x=>x.qty>0).sort((a,b)=>(a.exp||'9')<(b.exp||'9')?-1:1);
+const o=[['','— pilih batch (urut ED terdekat) —'],...st.map(x=>[x.item+'|'+x.batch,`${IT(x.item).nama} | Batch ${x.batch} | ED ${x.exp?tglS(x.exp):'-'} | stok ${N(x.qty)} ${IT(x.item).sat}`])];
+return`<h2>${D.edit?'Ubah SBBK':'SBBK baru'}</h2><div class="card"><div class="bar"><div class="f0"><label>No. urut</label>${inp('seq','number','style="width:90px" onchange="sync();D.manual=1;render()"')}</div><div><label>Kategori pada nomor</label>${inp('kat','text','onchange="sync();render()"')}</div><div><label>Tanggal</label><input data-h="tgl" type="date" value="${D.tgl}" onchange="sync();if(!D.manual&&D.tgl)D.seq=nextSeq(D.tgl.slice(0,4));render()"></div><div><label>Diserahkan kepada</label>${inp('tujuan','text','list="tj"')}</div></div>
+<p>Nomor SBBK: <b id="sbn">${esc(sbbkNo(D))}</b> <span class="mu">(otomatis melanjutkan nomor terakhir)</span></p><datalist id="tj">${S.tujuan.map(t=>`<option>${esc(t)}`).join('')}</datalist>
+<div class="sc"><table><tr><th>Batch barang</th><th>Volume</th><th>Harga (Rp)</th><th>Jumlah (Rp)</th><th>Sumber dana</th><th>Ket.</th><th></th></tr>
+${D.lines.map((l,i)=>{const p=l.bk.indexOf('|'),m=l.bk?bm(l.bk.slice(0,p),l.bk.slice(p+1)):{};return`<tr><td><select data-l="${i}:bk" onchange="sync();render()">${opts(o,l.bk)}</select></td><td>${li(i,'qty','number','onchange="sync();render()"')}</td><td class="r">${N(m.harga)}</td><td class="r">${N(money(+l.qty||0,m.harga||0))}</td><td>${esc(m.dana||'')}</td><td>${li(i,'ket')}</td><td><button class="d" onclick="sync();D.lines.splice(${i},1);render()">×</button></td></tr>`}).join('')}</table></div>
+<div class="bar" style="margin-top:10px"><button class="s f0" onclick="sync();D.lines.push({bk:'',qty:'',ket:''});render()">+ Baris</button><button class="b f0" onclick="saveDist()">Simpan SBBK</button><button class="s f0" onclick="D=null;render()">Batal</button></div></div>`}
+let BUSY=0;
+async function saveDist(){if(BUSY)return;sync();const d=D;if(!d.tujuan.trim())return toast('Isi tujuan');
+if(!d.lines.length||d.lines.some(l=>!l.bk||!(+l.qty>0)))return toast('Pilih batch dan isi volume tiap baris');
+const lines=d.lines.map(l=>{const p=l.bk.indexOf('|');return{item:l.bk.slice(0,p),batch:l.bk.slice(p+1),qty:+l.qty,ket:l.ket||''}});
+if(!d.tgl)return toast('Isi tanggal');
+BUSY=1;try{if(DB){let lk=0;for(let i=0;i<10&&!lk;i++){const a=await DB.doc('locks/sbbk').acquire({holder:HID,ttlMs:4000});if(a.acquired)lk=1;else await sleep(700)}
+if(!lk)return toast('Petugas lain sedang menyimpan SBBK, coba lagi sebentar lagi');await fresh()}
+const[y,m]=d.tgl.split('-'),seq=d.manual?+d.seq:nextSeq(y),no=`${seq}/SBBK/IFK/${d.kat}/${RM[m-1]}/${y}`;
+if(S.dist.some(r=>r.no===no&&r.id!==d.edit))return toast('Nomor SBBK sudah dipakai');
+const old=d.edit?S.dist.find(x=>x.id===d.edit):null,r={id:d.edit||uid(),no,tgl:d.tgl,tujuan:d.tujuan.trim(),lines};S.dist=S.dist.filter(x=>x.id!==r.id);S.dist.push(r);
+if(negative()||flow(null,d.tgl).some(x=>x.qty<0)){S.dist=S.dist.filter(x=>x.id!==r.id);if(old)S.dist.push(old);return toast('Volume melebihi stok yang tersedia')}
+if(!S.tujuan.includes(r.tujuan)){S.tujuan.push(r.tujuan);save()}
+if(!await put('dist',r)){S.dist=S.dist.filter(x=>x.id!==r.id);if(old)S.dist.push(old);return}D=null;P=r.id;render()}finally{BUSY=0}}
+const rows=r=>r.lines.map(l=>({...bm(l.item,l.batch),...l,it:IT(l.item)}));
+function sbbkHTML(r){const L=rows(r),c=S.cfg,tot=sum(L,l=>money(l.qty,l.harga));
+return`<div class="paper sbbk"><h3>${esc(c.inst)}</h3><h3>SURAT BUKTI BARANG KELUAR (S.B.B.K)</h3><h3>NO ${esc(r.no)}</h3><p><b>DISERAHKAN KEPADA : ${esc(r.tujuan)}</b></p>
+<table><tr><th>NO</th><th>NAMA BARANG</th><th>SATUAN</th><th>HARGA SATUAN (RP)</th><th>VOLUME</th><th>JML HARGA (RP)</th><th>NO BATCH</th><th>EXP DATE</th><th>SUMBER DANA</th><th>KET.</th></tr>
+${L.map((l,i)=>`<tr><td align=center>${i+1}</td><td>${esc(l.it.nama)}</td><td align=center>${esc(l.it.sat)}</td><td align=right>${N(l.harga)}</td><td align=center>${N(l.qty)}</td><td align=right>${N(money(l.qty,l.harga))}</td><td align=center>${esc(l.batch)}</td><td align=center>${tglS(l.exp)}</td><td align=center>${esc(l.dana)}</td><td align=center>${esc(l.ket)}</td></tr>`).join('')}
+<tr><td colspan=5 align=right><b>TOTAL (RP)</b></td><td align=right><b>${N(tot)}</b></td><td colspan=4></td></tr></table>
+<table class="sg"><tr><td></td><td>${esc(c.kota)}, ${tgl(r.tgl)}</td></tr><tr><td>YANG MENERIMA</td><td>YANG MENYERAHKAN</td></tr><tr><td style="height:70px"></td><td></td></tr><tr><td>(……………….........………..)</td><td><b>${esc(c.pen)}</b></td></tr><tr><td></td><td>NIP.${esc(c.nip)}</td></tr></table></div>`}
+function sbbkView(){const r=S.dist.find(x=>x.id===P);return`<div class="bar noprint"><button class="s f0" onclick="P=null;render()">← Kembali</button><button class="b f0" onclick="doPrint()">Cetak</button><button class="s f0" onclick="editDist('${r.id}')">Ubah SBBK</button><button class="s f0" onclick="sbbkXls('${r.id}')">Unduh .xlsx</button></div>`+sbbkHTML(r)}
+function doPrint(){const st=document.createElement('style');st.textContent='@page{size:A4 '+(P?'portrait':'landscape')+';margin:10mm}';document.head.appendChild(st);try{window.print()}catch(e){toast('Cetak diblokir di tampilan ini; gunakan Unduh .xlsx')}setTimeout(()=>st.remove(),2000)}
+async function dl(name,aoa,w,merges){if(!window.XLSX)return toast('Pustaka Excel gagal dimuat');const dn=await window.claude?.use?.('downloads');if(!dn)return toast('Unduhan tidak tersedia di tampilan ini; gunakan Cetak');
+const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=w.map(x=>({wch:x}));ws['!merges']=merges||[];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Sheet1');
+try{await dn.save({filename:name,data:new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/octet-stream'})})}catch(e){if(!e||e.code!=='declined')toast('Gagal menyimpan file')}}
+function sbbkXls(id){const r=S.dist.find(x=>x.id===id),c=S.cfg,L=rows(r);
+const a=[[c.inst],['SURAT BUKTI BARANG KELUAR (S.B.B.K)'],['NO '+r.no],[],['DISERAHKAN KEPADA : '+r.tujuan],[],[],[],['NO','NAMA BARANG','SATUAN','HARGA SATUAN (RP)','VOLUME','JML HARGA (RP)','NO BATCH','EXP DATE','SUMBER DANA','KET.'],
+...L.map((l,i)=>[i+1,l.it.nama,l.it.sat,l.harga,l.qty,money(l.qty,l.harga),l.batch,tglS(l.exp),l.dana,l.ket]),
+['','','','TOTAL (RP)','',sum(L,l=>money(l.qty,l.harga))],[],['','','','','',c.kota+', '+tgl(r.tgl)],['','YANG MENERIMA','','','','YANG MENYERAHKAN'],[],[],[],['','(……………….........………..)','','','',c.pen],['','','','','','NIP.'+c.nip]];
+dl('SBBK_'+r.no.split('/')[0]+'_'+r.tujuan.replace(/\W+/g,'_')+'.xlsx',a,[5,48,10,18,10,18,16,13,16,12],[0,1,2].map(i=>({s:{r:i,c:0},e:{r:i,c:9}})))}
+const loadOpn=()=>stock(D.tgl).filter(x=>x.qty!==0).map(x=>({item:x.item,batch:x.batch,exp:x.exp,sistem:x.qty,fisik:x.qty,ket:''}));
+VIEWS.opn=()=>{if(D)return opnForm();
+return`<h2>Stok opname</h2><div class="bar"><button class="b f0" onclick="D={t:'opn',tgl:today(),lines:[]};D.lines=loadOpn();render()">+ Opname baru</button></div><div class="card">${T(['Tanggal','Periode','Batch dihitung','Batch selisih','Nilai selisih (Rp)',''],[...S.opn].sort((a,b)=>a.tgl<b.tgl?1:-1).map(r=>[tglS(r.tgl),BL[+r.tgl.slice(5,7)-1]+' '+r.tgl.slice(0,4),r.lines.length,r.lines.filter(l=>l.adj).length,N(sum(r.lines,l=>l.adj*(bm(l.item,l.batch).harga||0))),delB('opn',r.id)]),['','','r','r','r','r'])}</div>`};
+function opnForm(){return`<h2>Opname baru</h2><div class="card"><div class="bar"><div class="f0"><label>Tanggal opname</label><input data-h="tgl" type="date" value="${D.tgl}"></div><div class="f0"><button class="s" onclick="sync();D.lines=loadOpn();render()">Muat ulang stok sistem per tanggal ini</button></div></div>
+<p class="mu">Isi stok fisik hasil hitung. Selisih otomatis menyesuaikan stok sistem pada tanggal opname.</p>
+<div class="sc"><table><tr><th>Barang</th><th>Batch</th><th>ED</th><th class="r">Stok sistem</th><th>Stok fisik</th><th class="r">Selisih</th><th>Keterangan</th></tr>
+${D.lines.map((l,i)=>{const f=l.fisik===''?l.sistem:+l.fisik,s=f-l.sistem;return`<tr><td>${esc(IT(l.item).nama)}</td><td>${esc(l.batch)}</td><td>${tglS(l.exp)}</td><td class="r">${N(l.sistem)}</td><td>${li(i,'fisik','number','onchange="sync();render()" style="min-width:80px"')}</td><td class="r">${s?`<span class="tag ${s<0?'x':''}">${s>0?'+':''}${N(s)}</span>`:'0'}</td><td>${li(i,'ket')}</td></tr>`}).join('')||'<tr><td colspan=7 class="mu c">Tidak ada stok pada tanggal ini</td></tr>'}</table></div>
+<div class="bar" style="margin-top:10px"><button class="b f0" onclick="saveOpn()">Simpan opname</button><button class="s f0" onclick="D=null;render()">Batal</button></div></div>`}
+async function saveOpn(){sync();if(!D.lines.length)return toast('Tidak ada baris');
+const lines=D.lines.map(l=>{const f=l.fisik===''?l.sistem:+l.fisik;return{item:l.item,batch:l.batch,sistem:l.sistem,fisik:f,adj:f-l.sistem,ket:l.ket||''}});
+if(lines.some(l=>l.fisik<0))return toast('Stok fisik tidak boleh negatif');
+const no={id:uid(),tgl:D.tgl,lines};S.opn.push(no);if(negative()){S.opn=S.opn.filter(x=>x.id!==no.id);return toast('Opname membuat stok transaksi lain negatif')}
+if(!await put('opn',no)){S.opn=S.opn.filter(x=>x.id!==no.id);return}D=null;render();toast('Opname tersimpan')}
+function rep(){const c=S.cfg;let title,sub,head,rws,foot,w;
+if(R.t==='rcv'){title='LAPORAN PENERIMAAN BARANG';sub=`Periode ${tgl(R.from)} s/d ${tgl(R.to)}`;
+head=['No','Tanggal','No. Dokumen','Asal','Nama Barang','Sat.','Batch','ED','Volume','Harga Satuan (Rp)','Jumlah (Rp)','Sumber Dana'];let n=0,t=0;
+rws=S.rcv.filter(r=>r.tgl>=R.from&&r.tgl<=R.to&&!r.awal).sort((a,b)=>a.tgl<b.tgl?-1:1).flatMap(r=>r.lines.map(l=>{const j=money(l.qty,l.harga);t+=j;return[++n,tglS(r.tgl),r.no,r.asal,IT(l.item).nama,IT(l.item).sat,l.batch,tglS(l.exp),N(l.qty),N(l.harga),N(j),l.dana]}));
+foot=['','','','','','','','','','TOTAL',N(t),''];w=[5,12,16,16,44,7,14,12,10,16,16,16]}
+else if(R.t==='dist'){title='LAPORAN DISTRIBUSI BARANG';sub=`Periode ${tgl(R.from)} s/d ${tgl(R.to)}${R.tj?' · Tujuan: '+R.tj:''}`;
+head=['No','Tanggal','No. SBBK','Tujuan','Nama Barang','Sat.','Batch','ED','Volume','Harga Satuan (Rp)','Jumlah (Rp)','Sumber Dana','Ket.'];let n=0,t=0;
+rws=S.dist.filter(r=>r.tgl>=R.from&&r.tgl<=R.to&&(!R.tj||r.tujuan===R.tj)).sort((a,b)=>a.tgl<b.tgl?-1:1).flatMap(r=>rows(r).map(l=>{const j=money(l.qty,l.harga);t+=j;return[++n,tglS(r.tgl),r.no,r.tujuan,l.it.nama,l.it.sat,l.batch,tglS(l.exp),N(l.qty),N(l.harga),N(j),l.dana,l.ket]}));
+foot=['','','','','','','','','','TOTAL',N(t),'',''];w=[5,12,34,18,44,7,14,12,10,16,16,16,10]}
+else{const[y,m]=R.ym.split('-'),a=R.ym+'-01',b=R.ym+'-31';title='LAPORAN STOK OPNAME BULANAN';sub=`Periode ${BL[m-1]} ${y}`;
+head=['No','Nama Barang','Sat.','Batch','ED','Harga (Rp)','Stok Awal','Masuk','Keluar','Stok Sistem','Stok Fisik','Selisih','Nilai Selisih (Rp)','Ket.'];
+const aw=Object.fromEntries(flow(null,prev(a)).map(x=>[x.item+'|'+x.batch,x.qty])),os=S.opn.filter(o=>o.tgl>=a&&o.tgl<=b).sort((x,y)=>x.tgl<y.tgl?-1:1);let n=0,t=0;
+rws=flow(a,b).map(x=>({...x,aw:aw[x.item+'|'+x.batch]||0})).filter(x=>x.aw||x.in||x.out||x.adj).sort((p,q)=>IT(p.item).nama.localeCompare(IT(q.item).nama)).map(x=>{
+const sis=x.aw+x.in-x.out,ls=os.flatMap(o=>o.lines.filter(l=>l.item===x.item&&l.batch===x.batch)),has=ls.length>0,nv=has?money(x.adj,x.harga):0;t+=nv;
+return[++n,IT(x.item).nama,IT(x.item).sat,x.batch,tglS(x.exp),N(x.harga),N(x.aw),N(x.in),N(x.out),N(sis),has?N(sis+x.adj):'-',has?N(x.adj):'-',has?N(nv):'-',ls.map(l=>l.ket).filter(Boolean).join('; ')]});
+foot=['','','','','','','','','','','','TOTAL',N(t),''];w=[5,44,7,14,12,12,10,10,10,11,11,10,16,18]}
+return{title,sub,head,rws,foot,w,c}}
+VIEWS.lap=()=>{if(R.t==='mut'||R.t==='obt')return lapMut();if(R.t==='rek')return lapRek();const r=rep(),c=r.c,num=new Set(['Volume','Harga Satuan (Rp)','Jumlah (Rp)','Harga (Rp)','Stok Awal','Masuk','Keluar','Stok Sistem','Stok Fisik','Selisih','Nilai Selisih (Rp)']);
+const ctl=R.t==='opn'?`<div class="f0"><label>Bulan</label><input type="month" value="${R.ym}" onchange="R.ym=this.value||R.ym;render()"></div>`:`<div class="f0"><label>Dari</label><input type="date" value="${R.from}" onchange="R.from=this.value;render()"></div><div class="f0"><label>Sampai</label><input type="date" value="${R.to}" onchange="R.to=this.value;render()"></div>`+(R.t==='dist'?`<div><label>Tujuan (opsional)</label><select onchange="R.tj=this.value;render()">${opts([['','Semua tujuan'],...S.tujuan.map(t=>[t,t])],R.tj)}</select></div>`:'');
+return`<div class="noprint"><h2>Laporan</h2><div class="bar"><div><label>Jenis laporan</label><select onchange="R.t=this.value;render()">${opts(LT,R.t)}</select></div>${ctl}<div class="f0"><button class="b" onclick="doPrint()">Cetak</button></div><div class="f0"><button class="s" onclick="repXls()">Unduh .xlsx</button></div></div></div>
+<div class="paper"><h3>${esc(c.inst)}</h3><h3>${r.title}</h3><div style="text-align:center">${esc(r.sub)}</div>
+<table><tr>${r.head.map(h=>`<th>${h}</th>`).join('')}</tr>${r.rws.map(x=>`<tr>${x.map((v,i)=>`<td ${num.has(r.head[i])?'align=right':''}>${esc(v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${r.head.length}" align=center>Tidak ada data pada periode ini</td></tr>`}
+<tr>${r.foot.map(v=>`<td align=right><b>${esc(v)}</b></td>`).join('')}</tr></table>
+<table class="sg" style="width:300px;margin-left:auto"><tr><td>${esc(c.kota)}, ${tgl(today())}</td></tr><tr><td>Yang membuat laporan</td></tr><tr><td style="height:60px"></td></tr><tr><td><b>${esc(c.pen)}</b></td></tr><tr><td>NIP.${esc(c.nip)}</td></tr></table></div>`};
+function repXls(){if(R.t==='mut'||R.t==='obt')return mutXls();if(R.t==='rek')return rekXls();const r=rep();dl(`${r.title.replace(/\s+/g,'_')}_${R.t==='opn'?R.ym:R.from+'_sd_'+R.to}.xlsx`,[[r.c.inst],[r.title],[r.sub],[],r.head,...r.rws,r.foot,[],[],[S.cfg.kota+', '+tgl(today())],['Yang membuat laporan'],[],[],[S.cfg.pen],['NIP.'+S.cfg.nip]],r.w,[0,1,2].map(i=>({s:{r:i,c:0},e:{r:i,c:r.head.length-1}})))}
+const LT=[['rcv','Penerimaan barang'],['dist','Distribusi barang'],['opn','Stok opname bulanan'],['mut','Mutasi & Persediaan RBMHP'],['obt','Mutasi & Persediaan Obat-obatan'],['rek','Rekapitulasi distribusi per faskes (Rp)']];
+const MH1=['NO','KEGIATAN/JENIS BELANJA','BAST','','NAMA BARANG','SATUAN','JUMLAH/VOLUME','','','','HARGA PER SATUAN','JUMLAH HARGA','','','','BBK','','SUMBER DANA','KET.'];
+const MH2=['','','NO','TANGGAL','','','SALDO AWAL','MASUK','KELUAR','SALDO AKHIR','','SALDO AWAL','MASUK','KELUAR','SALDO AKHIR','NO','TANG-GAL','',''];
+const MH3=[1,2,3,4,5,6,7,8,9,'10 (7+8-9)',11,12,13,14,'15 (12+13-14)',16,17,'',18];
+const col=(a,k)=>a.map(x=>x[k]).filter(Boolean).join('\n');
+const ad=(a,n,t)=>{if((n||t)&&!a.some(x=>x.n===(n||'')&&x.t===(t||'')))a.push({n:n||'',t:t||''})};
+const mutJudul=j=>j==='OBAT-OBATAN'?'LAPORAN MUTASI DAN PERSEDIAAN OBAT-OBATAN':'LAPORAN MUTASI DAN PERSEDIAAN REAGEN DAN BMHP ('+j+')';
+function mutTxt(ym){const[y,m]=ym.split('-');return[`PERIODE BULAN ${BL[m-1].toUpperCase()} ${y}`,`${S.cfg.kota}, ${tgl(ym+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')).toUpperCase()}`]}
+function mutData(ym,g0){const a=ym+'-01',b=ym+'-31',mo=Object.fromEntries(flow(a,b).map(x=>[x.item+'|'+x.batch,x])),g={},kk=(i,h,d)=>i+'|'+h+'|'+d;
+flow(null,prev(a)).forEach(x=>{const m=mo[x.item+'|'+x.batch]||{in:0,out:0,adj:0},e=g[kk(x.item,x.harga,x.dana)]??={item:x.item,harga:x.harga,dana:x.dana,aw:0,in:0,out:0,sp:[],ba:[],bk:[],ket:[]};
+e.aw+=x.qty;e.in+=m.in+Math.max(m.adj,0);e.out+=m.out+Math.max(-m.adj,0);if(m.adj)e.ket.push('Opname '+(m.adj>0?'+':'')+N(m.adj))});
+S.rcv.filter(r=>r.tgl>=a&&r.tgl<=b).forEach(r=>r.lines.forEach(l=>{const e=g[kk(l.item,+l.harga,l.dana)];if(e){ad(e.ba,r.no,tglS(r.tgl))}}));
+S.dist.filter(r=>r.tgl>=a&&r.tgl<=b).forEach(r=>r.lines.forEach(l=>{const h=bm(l.item,l.batch),e=g[kk(l.item,+h.harga,h.dana)];if(e)ad(e.bk,r.no,tglS(r.tgl))}));
+const all=Object.values(g).filter(e=>e.aw||e.in||e.out).sort((p,q)=>IT(p.item).nama.localeCompare(IT(q.item).nama));let n=0;
+const secs=JENIS.filter(j=>(j==='OBAT-OBATAN')===(g0==='obt')).map(j=>{const list=all.filter(e=>jn(e.item)===j),T0=[0,0,0,0],out=[];
+[...new Set(list.map(e=>e.dana))].sort().forEach(d=>{const s=[0,0,0,0];list.filter(e=>e.dana===d).forEach(e=>{const v=[e.aw,e.in,e.out,e.aw+e.in-e.out],nv=v.map(q=>money(q,e.harga));nv.forEach((q,k)=>{s[k]+=q;T0[k]+=q});
+out.push({t:'r',c:[++n,out.length?'':j,col(e.ba,'n'),col(e.ba,'t'),IT(e.item).nama,IT(e.item).sat,...v,e.harga,...nv,col(e.bk,'n'),col(e.bk,'t'),e.dana,e.ket.join('; ')]})});
+out.push({t:'s',l:'JUMLAH '+String(d).toUpperCase(),v:s})});
+out.push({t:'t',l:'JUMLAH TOTAL '+j,v:T0});return{j,out,T:T0}});
+return{secs,G:[0,1,2,3].map(k=>sum(secs,s=>s.T[k]))}}
+function mutHTML(ym,gp){const{secs,G}=mutData(ym,gp),c=S.cfg,[per,ttd]=mutTxt(ym),MV=[6,7,8,9,10,11,12,13,14];
+const H=`<tr><th rowspan=2>NO</th><th rowspan=2>KEGIATAN/JENIS BELANJA</th><th colspan=2>BAST</th><th rowspan=2>NAMA BARANG</th><th rowspan=2>SATUAN</th><th colspan=4>JUMLAH/VOLUME</th><th rowspan=2>HARGA PER SATUAN</th><th colspan=4>JUMLAH HARGA</th><th colspan=2>BBK</th><th rowspan=2>SUMBER DANA</th><th rowspan=2>KET.</th></tr><tr>${MH2.slice(2,4).concat(MH2.slice(6,10),MH2.slice(11,17)).map(x=>`<th>${x}</th>`).join('')}</tr><tr>${MH3.map(x=>`<th>${x}</th>`).join('')}</tr>`;
+const sg=`<table class="sg" style="width:100%"><tr><td>Mengetahui,</td><td>${esc(ttd)}</td></tr><tr><td style="height:60px"></td><td></td></tr><tr><td><b>${esc(c.ats)}</b></td><td><b>${esc(c.pen)}</b></td></tr><tr><td>${c.atsNip?'NIP.'+esc(c.atsNip):''}</td><td>NIP.${esc(c.nip)}</td></tr></table>`;
+return secs.map(s=>`<div style="page-break-after:always"><h3>${esc(mutJudul(s.j))}</h3><div style="text-align:center">${per}</div><table>${H}${s.out.map(r=>r.t==='r'?`<tr>${r.c.map((v,i)=>`<td ${MV.includes(i)?'align=right':i===0||i===5?'align=center':''}>${esc(MV.includes(i)?N(v):v).replace(/\n/g,'<br>')}</td>`).join('')}</tr>`:`<tr><td colspan=11 align=right><b>${esc(r.l)}</b></td>${r.v.map(v=>`<td align=right><b>${N(v)}</b></td>`).join('')}<td colspan=4></td></tr>`).join('')||`<tr><td colspan=19 align=center>Tidak ada data</td></tr>`}</table>${sg}</div>`).join('')+(gp==='obt'?'':`<table><tr><td colspan=11 align=right><b>JUMLAH TOTAL KESELURUHAN RBMHP</b></td>${G.map(v=>`<td align=right><b>${N(v)}</b></td>`).join('')}<td colspan=4></td></tr></table>`)}
+function lapMut(){return`<div class="noprint"><h2>Laporan</h2><div class="bar"><div><label>Jenis laporan</label><select onchange="R.t=this.value;render()">${opts(LT,R.t)}</select></div><div class="f0"><label>Bulan</label><input type="month" value="${R.ym}" onchange="R.ym=this.value||R.ym;render()"></div><div class="f0"><button class="b" onclick="doPrint()">Cetak</button></div><div class="f0"><button class="s" onclick="mutXls()">Unduh .xlsx</button></div></div></div><div class="paper mut">${mutHTML(R.ym,R.t)}</div>`}
+function mutXls(){const{secs,G}=mutData(R.ym,R.t),c=S.cfg,[per,ttd]=mutTxt(R.ym),A=[],M=[],E=()=>Array(19).fill(''),mg=(r,a,r2,b)=>M.push({s:{r,c:a},e:{r:r2,c:b}});
+secs.forEach(s=>{const r0=A.length+3;A.push([mutJudul(s.j)],[per],[],MH1,MH2,MH3);mg(r0-3,0,r0-3,18);mg(r0-2,0,r0-2,18);
+[0,1,4,5,10,17,18].forEach(k=>mg(r0,k,r0+1,k));[[2,3],[6,9],[11,14],[15,16]].forEach(([p,q])=>mg(r0,p,r0,q));
+s.out.forEach(r=>{if(r.t==='r')A.push(r.c);else{const x=E();x[0]=r.l;r.v.forEach((v,k)=>x[11+k]=v);mg(A.length,0,A.length,10);A.push(x)}});
+const t1=E(),t2=E(),t3=E();t1[1]='Mengetahui,';t1[12]=ttd;t2[1]=c.ats||'';t2[12]=c.pen;t3[1]=c.atsNip?'NIP.'+c.atsNip:'';t3[12]='NIP.'+c.nip;A.push(E(),t1,E(),E(),t2,t3,E())});
+if(R.t!=='obt'){const x=E();x[0]='JUMLAH TOTAL KESELURUHAN RBMHP';G.forEach((v,k)=>x[11+k]=v);mg(A.length,0,A.length,10);A.push(x)}
+dl((R.t==='obt'?'Laporan_Mutasi_Obat_':'Laporan_Mutasi_RBMHP_')+R.ym+'.xlsx',A,[6,17,8,11,34,12,10,10,10,10,14,16,16,16,16,14,11,16,16],M)}
+function rkData(y,tj){const ds=new Set(),g={},z=()=>Array.from({length:12},()=>({}));
+S.dist.filter(r=>r.tgl.startsWith(y)&&(!tj||r.tujuan===tj)).forEach(r=>{const m=+r.tgl.slice(5,7)-1,f=g[r.tujuan]??=z();r.lines.forEach(l=>{const h=bm(l.item,l.batch),d=h.dana||'-';ds.add(d);f[m][d]=(f[m][d]||0)+money(l.qty,h.harga||0)})});
+if(tj&&!g[tj])g[tj]=z();if(!ds.size)ds.add('-');const dn=[...ds].sort(),names=Object.keys(g).sort(),T=names.map(n=>({n,m:g[n]}));
+if(!tj&&names.length>1){const a=z();names.forEach(n=>g[n].forEach((o,i)=>Object.entries(o).forEach(([d,v])=>a[i][d]=(a[i][d]||0)+v)));T.push({n:'SELURUH FASKES',m:a})}
+return{dn,T}}
+function rkHTML(y,tj){const{dn,T}=rkData(y,tj);if(!T.length)return'<div class="paper"><p align=center>Tidak ada distribusi pada tahun ini</p></div>';
+return T.map((t,i)=>{const mat=t.m.map(o=>dn.map(d=>o[d]||0)),ct=dn.map((_,k)=>sum(mat,r=>r[k]));
+return`<div class="paper" style="margin-bottom:14px;${i?'page-break-before:always':''}"><h3>REKAPITULASI DISTRIBUSI REAGEN BMHP TAHUN ${esc(y)}</h3><h3>${esc(t.n.toUpperCase())}</h3><table><tr><th rowspan=2>NO</th><th rowspan=2>BULAN</th><th colspan=${dn.length}>SUMBER ANGGARAN</th><th rowspan=2>TOTAL DISTRIBUSI</th></tr><tr>${dn.map(d=>`<th>${esc(d)}</th>`).join('')}</tr>${mat.map((r,j)=>`<tr><td align=center>${j+1}</td><td>${BL[j].toUpperCase()}</td>${r.map(v=>`<td align=right>${v?N(v):''}</td>`).join('')}<td align=right>${N(sum(r,x=>x))}</td></tr>`).join('')}<tr><td colspan=2><b>TOTAL PER SUMBER DANA</b></td>${ct.map(v=>`<td align=right><b>${N(v)}</b></td>`).join('')}<td align=right><b>${N(sum(ct,x=>x))}</b></td></tr></table></div>`}).join('')}
+function lapRek(){return`<div class="noprint"><h2>Laporan</h2><div class="bar"><div><label>Jenis laporan</label><select onchange="R.t=this.value;render()">${opts(LT,R.t)}</select></div><div class="f0"><label>Tahun</label><input type="number" value="${esc(R.yr)}" style="width:100px" onchange="R.yr=this.value||R.yr;render()"></div><div><label>Faskes</label><select onchange="R.fk=this.value;render()">${opts([['','Semua faskes'],...S.tujuan.map(t=>[t,t])],R.fk)}</select></div><div class="f0"><button class="b" onclick="doPrint()">Cetak</button></div><div class="f0"><button class="s" onclick="rekXls()">Unduh .xlsx</button></div></div></div>${rkHTML(R.yr,R.fk)}`}
+function rekXls(){const{dn,T}=rkData(R.yr,R.fk),A=[],M=[],n=dn.length+3,E=()=>Array(n).fill(''),mg=(r,a,r2,b)=>M.push({s:{r,c:a},e:{r:r2,c:b}});
+T.forEach(t=>{const r0=A.length,mat=t.m.map(o=>dn.map(d=>o[d]||0)),ct=dn.map((_,k)=>sum(mat,r=>r[k])),t1=E(),t2=E(),h1=E(),h2=E();
+t1[0]='REKAPITULASI DISTRIBUSI REAGEN BMHP TAHUN '+R.yr;t2[0]=t.n.toUpperCase();h1[0]='NO';h1[1]='BULAN';h1[2]='SUMBER ANGGARAN';h1[n-1]='TOTAL DISTRIBUSI';dn.forEach((d,k)=>h2[2+k]=d);
+A.push(t1,t2,E(),h1,h2);mg(r0,0,r0,n-1);mg(r0+1,0,r0+1,n-1);mg(r0+3,0,r0+4,0);mg(r0+3,1,r0+4,1);if(dn.length>1)mg(r0+3,2,r0+3,n-2);mg(r0+3,n-1,r0+4,n-1);
+mat.forEach((r,i)=>A.push([i+1,BL[i].toUpperCase(),...r,sum(r,x=>x)]));
+const tt=E();tt[0]='TOTAL PER SUMBER DANA';ct.forEach((v,k)=>tt[2+k]=v);tt[n-1]=sum(ct,x=>x);mg(A.length,0,A.length,1);A.push(tt,E(),E())});
+if(!A.length)return toast('Tidak ada data');
+dl('Rekap_Distribusi_per_Faskes_'+R.yr+'.xlsx',A,[6,16,...dn.map(()=>16),18],M)}
+let KS='';
+function ksKeys(){const m={};S.rcv.forEach(r=>r.lines.forEach(l=>{const k=l.item+'|'+(+l.harga)+'|'+l.dana;m[k]??={k,item:l.item,harga:+l.harga,dana:l.dana}}));return Object.values(m).sort((a,b)=>IT(a.item).nama.localeCompare(IT(b.item).nama)||a.dana.localeCompare(b.dana))}
+function ksData(k){const[item,h,...dd]=k.split('|'),harga=+h,dana=dd.join('|'),rows=[],same=(i,b)=>{const m=bm(i,b);return i===item&&+m.harga===harga&&m.dana===dana};
+S.rcv.forEach(r=>r.lines.forEach(l=>{if(l.item===item&&+l.harga===harga&&l.dana===dana)rows.push({tgl:r.tgl,o:0,no:r.no,pihak:r.asal,in:+l.qty,out:0,batch:l.batch,exp:l.exp,ket:''})}));
+S.dist.forEach(r=>r.lines.forEach(l=>{if(same(l.item,l.batch))rows.push({tgl:r.tgl,o:1,no:r.no,pihak:r.tujuan,in:0,out:+l.qty,batch:l.batch,exp:bm(l.item,l.batch).exp,ket:l.ket||''})}));
+S.opn.forEach(r=>r.lines.forEach(l=>{if(l.adj&&same(l.item,l.batch))rows.push({tgl:r.tgl,o:2,no:'Stok opname',pihak:'-',in:Math.max(l.adj,0),out:Math.max(-l.adj,0),batch:l.batch,exp:bm(l.item,l.batch).exp,ket:'Selisih opname'})}));
+rows.sort((a,b)=>a.tgl<b.tgl?-1:a.tgl>b.tgl?1:a.o-b.o);let s=0;rows.forEach(r=>{s+=r.in-r.out;r.sisa=s});return{item,harga,dana,rows}}
+VIEWS.ks=()=>{const ks=ksKeys();if(!ks.length)return'<h2>Kartu stok</h2><div class="note">Belum ada penerimaan barang.</div>';
+if(!ks.some(x=>x.k===KS))KS=ks[0].k;const d=ksData(KS),it=IT(d.item),L=(a,b)=>`<div><b style="display:inline-block;width:110px">${a}</b>: ${esc(b)}</div>`;
+return`<div class="noprint"><h2>Kartu stok</h2><div class="bar"><div><label>Barang | sumber dana | harga</label><select onchange="KS=this.value;render()">${opts(ks.map(x=>[x.k,`${IT(x.item).nama} | ${x.dana} | Rp ${N(x.harga)}`]),KS)}</select></div><div class="f0"><button class="b" onclick="doPrint()">Cetak</button></div><div class="f0"><button class="s" onclick="ksXls()">Unduh .xlsx</button></div></div></div>
+<div class="paper"><h3>KARTU STOK BARANG</h3><div style="margin:12px 0">${L('NAMA BARANG',it.nama)}${L('SATUAN',it.sat)}${L('SUMBER DANA',d.dana)}${L('HARGA (Rp)',N(d.harga))}</div>
+<table><tr><th>Tanggal</th><th>Nomor Dokumen</th><th>Dari / Kepada</th><th>Penerimaan</th><th>Pengeluaran</th><th>Sisa Stok</th><th>Nomor Batch</th><th>Exp Date</th><th>Paraf Petugas</th><th>Ket.</th></tr>
+${d.rows.map(r=>`<tr><td>${tglS(r.tgl)}</td><td>${esc(r.no)}</td><td>${esc(r.pihak)}</td><td align=right>${r.in?N(r.in):''}</td><td align=right>${r.out?N(r.out):''}</td><td align=right>${N(r.sisa)}</td><td>${esc(r.batch)}</td><td>${tglS(r.exp)}</td><td></td><td>${esc(r.ket)}</td></tr>`).join('')||'<tr><td colspan=10 align=center>Belum ada mutasi</td></tr>'}</table></div>`};
+function ksXls(){const d=ksData(KS),it=IT(d.item),E=()=>Array(10).fill(''),r=(a,b)=>{const x=E();x[0]=a;x[2]=': ';x[3]=b;return x},t=E();t[0]='KARTU STOK BARANG';
+const h=['Tanggal','Nomor Dokumen','Dari / Kepada','Penerimaan','Pengeluaran','Sisa Stok','Nomor Batch','Exp Date','Paraf Petugas','Ket.'];
+dl('Kartu_Stok_'+it.nama.replace(/\W+/g,'_').slice(0,40)+'_'+d.dana.replace(/\W+/g,'_')+'.xlsx',[t,E(),r('NAMA BARANG',it.nama),r('SATUAN',it.sat),r('SUMBER DANA',d.dana),r('HARGA (Rp)',d.harga),E(),h,...d.rows.map(x=>[tglS(x.tgl),x.no,x.pihak,x.in||'',x.out||'',x.sisa,x.batch,tglS(x.exp),'',x.ket])],[12,36,22,12,12,10,18,12,14,16],[{s:{r:0,c:0},e:{r:0,c:9}}])}
+function stockEx(dt,ex){const keep=S.dist;S.dist=S.dist.filter(r=>r.id!==ex);try{return stock(dt)}finally{S.dist=keep}}
+function editDist(id){const r=S.dist.find(x=>x.id===id);if(!r)return;const p=r.no.split('/');P=null;V='dist';D={t:'dist',edit:id,manual:1,tgl:r.tgl,tujuan:r.tujuan,seq:parseInt(r.no)||1,kat:p.slice(3,-2).join('/'),lines:r.lines.map(l=>({bk:l.item+'|'+l.batch,qty:l.qty,ket:l.ket||''}))};render()}
+function awlCard(){const A=S.rcv.filter(r=>r.awal).sort((a,b)=>a.tgl<b.tgl?-1:1);
+return`<div class="card"><h2>Stok awal</h2><div class="bar"><button class="b f0" onclick="D={t:'rcv',awal:1,no:'STOK AWAL',tgl:today(),asal:'-',lines:[newR()]};render()">+ Input stok awal</button></div><p class="mu">Isi tanggal dengan tanggal saldo (misalnya akhir bulan sebelum mulai memakai aplikasi) agar tampil sebagai Saldo Awal di laporan mutasi. Stok awal tidak masuk laporan penerimaan.</p>${T(['Tanggal','Barang','Batch','ED','Volume','Harga (Rp)','Nilai (Rp)','Sumber dana',''],A.map(r=>{const l=r.lines[0];return[tglS(r.tgl),esc(IT(l.item).nama),esc(l.batch),tglS(l.exp),N(l.qty),N(l.harga),N(money(l.qty,l.harga)),esc(l.dana),delB('rcv',r.id)]}),['','','','','r','r','r','',''])}</div>`}
+VIEWS.mst=()=>{if(D&&D.awal)return rcvForm();const c=S.cfg,f=(k,l)=>`<div><label>${l}</label><input value="${esc(c[k])}" onchange="S.cfg.${k}=this.value;save()"></div>`;
+const frm=D&&D.t==='item'?`<div class="bar"><div class="f0"><label>Kode</label>${inp('kode','text','style="width:120px"')}</div><div><label>Nama barang</label>${inp('nama')}</div><div class="f0"><label>Satuan</label>${inp('sat','text','style="width:90px"')}</div><div class="f0"><label>Jenis belanja</label><select data-h="jenis">${opts(JENIS.map(j=>[j,j]),D.jenis)}</select></div><div class="f0"><button class="b" onclick="saveItem()">Simpan</button></div><div class="f0"><button class="s" onclick="D=null;render()">Batal</button></div></div>`:`<div class="bar"><button class="b f0" onclick="D={t:'item',kode:'',nama:'',sat:'PCS',jenis:'BAHAN LAINNYA'};render()">+ Barang baru</button></div>`;
+return`${S.demo?`<div class="note">Anda masih memakai data contoh. <button class="d" onclick="wipe()">${CF==='wipe'?'Yakin kosongkan semua?':'Kosongkan semua data'}</button></div>`:''}
+<div class="card"><h2>Barang</h2>${frm}${T(['Kode','Nama','Satuan','Jenis belanja',''],S.items.map(x=>[esc(x.kode),esc(x.nama),esc(x.sat),esc(jn(x.id)),`<button class="s" onclick="editItem('${x.id}')">Ubah</button> ${delB('items',x.id)}`]))}</div>
+${awlCard()}<div class="card"><h2>Unit tujuan distribusi</h2><label>Satu nama per baris (mis. PKM CIBEBER)</label><textarea rows="6" onchange="S.tujuan=this.value.split('\\n').map(s=>s.trim()).filter(Boolean);save()">${esc(S.tujuan.join('\n'))}</textarea></div>
+<div class="card"><h2>Instansi & penandatangan</h2><div class="bar">${f('inst','Nama instansi')}${f('kota','Kota')}${f('kat','Kategori default nomor SBBK')}${f('pen','Yang menyerahkan')}${f('nip','NIP')}${f('ats','Mengetahui (nama & jabatan)')}${f('atsNip','NIP yang mengetahui')}</div></div>
+<div class="card"><h2>Cadangan data</h2><p class="mu">${DB?'Data tersimpan di database bersama dan tampil langsung di komputer petugas lain yang membuka halaman ini.':'Mode lokal: data hanya tersimpan di peramban ini.'} Unduh cadangan secara berkala.</p><div class="bar"><div class="f0"><button class="b" onclick="backup()">Unduh cadangan (.json)</button></div>${DB&&localLoad()?`<div class="f0"><button class="s" onclick="importAll(localLoad())">Impor data dari peramban ini (versi lama)</button></div>`:''}${DB&&!S.items.length?`<div class="f0"><button class="s" onclick="importAll(seed())">Muat data contoh</button></div>`:''}<div><label>Pulihkan dari cadangan</label><input type="file" accept=".json" onchange="restore(this.files[0])"></div></div></div>`};
+function editItem(id){const x=S.items.find(y=>y.id===id);D={t:'item',id,kode:x.kode,nama:x.nama,sat:x.sat,jenis:jn(id)};render()}
+function saveItem(){sync();const d=D;if(!d.nama.trim()||!d.sat.trim())return toast('Isi nama dan satuan');
+let o;if(d.id){o=S.items.find(x=>x.id===d.id);Object.assign(o,{kode:d.kode,nama:d.nama.trim(),sat:d.sat.trim(),jenis:d.jenis})}else{o={id:uid(),kode:d.kode,nama:d.nama.trim(),sat:d.sat.trim(),jenis:d.jenis};S.items.push(o)}
+put('items',o);D=null;render()}
+async function wipe(){if(CF!=='wipe'){CF='wipe';render();return}CF='';if(DB)for(const k of COLS)for(const x of [...S[k]])await rm(k,x.id);S.rcv=[];S.dist=[];S.opn=[];S.items=[];S.tujuan=[];delete S.demo;await save();render();toast('Data dikosongkan')}
+async function backup(){const dn=await window.claude?.use?.('downloads');if(!dn)return toast('Unduhan tidak tersedia di tampilan ini');
+try{await dn.save({filename:'cadangan-inventori-'+today()+'.json',data:new Blob([JSON.stringify(S)],{type:'application/json'})})}catch(e){}}
+function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.items||!o.rcv||!o.dist)throw 0;importAll(o)}catch(e){toast('Berkas cadangan tidak valid')}};r.readAsText(f)}
+init();
+</script></body></html>
